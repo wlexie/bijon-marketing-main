@@ -112,6 +112,7 @@ export default function OurStory() {
           className="story-grid"
         >
           {/* LEFT: Image collage */}
+
           <div className="reveal-left" style={{ position: "relative" }}>
             {/* Main large image */}
             <div

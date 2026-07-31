@@ -31,24 +31,21 @@ const slides = [
     headline: "Precision Targeting. Measurable Growth.",
     description:
       "Stop guessing where your customers are. Our data-driven digital strategies put your brand right in front of the right audience at the perfect moment.",
-    image:
-      "https://images.pexels.com/photos/7688336/pexels-photo-7688336.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    image: "/hero-content/digital.jpeg",
   },
   {
     tag: "Branding & Identity",
     headline: "Unmistakable Identity. Unforgettable Brands.",
     description:
       "Go beyond a logo. We build cohesive, powerful brand identities, positioning, and design languages that command authority in your market.",
-    image:
-      "https://images.pexels.com/photos/6476808/pexels-photo-6476808.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    image: "/hero-content/branding.jpeg",
   },
   {
     tag: "Media Planning & Buying",
     headline: "Maximize Your Reach. Optimize Your Spend.",
     description:
       "Get the ultimate return on your ad spend. We strategically plan, negotiate, and place your campaigns across top-tier media channels for maximum impact.",
-    image:
-      "https://images.pexels.com/photos/3182781/pexels-photo-3182781.jpeg?auto=compress&cs=tinysrgb&w=1600",
+    image: "/hero-content/media.jpeg",
   },
 ];
 
