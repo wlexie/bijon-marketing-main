@@ -263,6 +263,7 @@ export default function AboutPage() {
                 aspectRatio: "4/3",
                 boxShadow: "0 32px 64px -12px rgba(0,0,0,0.4)",
                 position: "relative",
+                display: "none",
               }}
             >
               <img

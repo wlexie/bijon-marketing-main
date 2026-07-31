@@ -9,8 +9,7 @@ const services = [
     title: "Digital Marketing",
     description:
       "Comprehensive online strategies to build brand presence, drive engagement, and generate measurable conversions through digital channels.",
-    image:
-      "https://images.pexels.com/photos/3194519/pexels-photo-3194519.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/hero-content/digital.jpeg",
     tags: ["SEO", "Paid Media", "Social Media", "Email Marketing"],
     color: "var(--primary)",
     lightColor: "rgba(0,74,198,0.08)",
@@ -20,8 +19,7 @@ const services = [
     title: "Experiential Marketing",
     description:
       "Creating immersive, memorable brand experiences that foster emotional connections and direct consumer engagement in physical or virtual spaces.",
-    image:
-      "https://images.pexels.com/photos/2774556/pexels-photo-2774556.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/hero-content/experiential.jpeg",
     tags: ["Brand Activations", "Events", "Pop-Ups", "Virtual Experiences"],
     color: "var(--accent)",
     lightColor: "rgba(137,65,0,0.08)",
@@ -31,8 +29,7 @@ const services = [
     title: "Media Planning & Buying",
     description:
       "Strategic placement of advertising across optimal channels to reach target audiences efficiently while maximizing budget effectiveness.",
-    image:
-      "https://images.pexels.com/photos/3182781/pexels-photo-3182781.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/hero-content/media.jpeg",
     tags: ["TV & Radio", "OOH", "Digital Media", "Programmatic"],
     color: "var(--primary)",
     lightColor: "rgba(0,74,198,0.08)",
@@ -42,8 +39,7 @@ const services = [
     title: "Creative Content",
     description:
       "Crafting compelling narratives, visuals, and multimedia content that captures attention, communicates value, and inspires action.",
-    image:
-      "https://images.pexels.com/photos/3153198/pexels-photo-3153198.jpeg?auto=compress&cs=tinysrgb&w=800",
+    image: "/hero-content/slide1.jpeg",
     tags: ["Video Production", "Copywriting", "Photography", "Design"],
     color: "var(--accent)",
     lightColor: "rgba(137,65,0,0.08)",
@@ -104,6 +100,7 @@ export default function Services() {
             alignItems: "center",
             gap: 16,
             marginBottom: 80,
+            marginTop: -70,
             textAlign: "center",
           }}
         >

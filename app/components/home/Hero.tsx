@@ -35,7 +35,7 @@ const slides = [
   },
   {
     tag: "Branding & Identity",
-    headline: "Unmistakable Identity. Unforgettable Brands.",
+    headline: "Unmistakable Identity. Unforgettable Branding.",
     description:
       "Go beyond a logo. We build cohesive, powerful brand identities, positioning, and design languages that command authority in your market.",
     image: "/hero-content/branding.jpeg",
@@ -103,11 +103,11 @@ export default function Hero() {
     <section
       style={{
         position: "relative",
-        height: "100vh",
-        minHeight: 650,
+        minHeight: 600,
         overflow: "hidden",
         backgroundColor: "#000",
       }}
+      className="hero-section"
     >
       {/* Background images — crossfade */}
       {slides.map((s, i) => (
@@ -154,6 +154,7 @@ export default function Hero() {
 
       {/* Content — single fading wrapper, no remount flash */}
       <div
+        className="hero-content"
         style={{
           position: "absolute",
           inset: 0,
@@ -453,6 +454,28 @@ export default function Hero() {
         @media (max-width: 768px) {
           .hero-nav-btn { display: none !important; }
         }
+           .hero-section {
+    height: 90vh;
+  }
+  @media (max-width: 768px) {
+    .hero-section {
+      height: 100vh;
+    }
+  }
+  @keyframes ping {
+    75%, 100% { transform: scale(2.2); opacity: 0; }
+  }
+  .hero-nav-btn:hover {
+    background-color: rgba(0,0,0,0.6) !important;
+  }
+  @media (max-width: 768px) {
+    .hero-nav-btn { display: none !important; }
+  }
+    @media (max-width: 768px) {
+  .hero-section { height: 90vh; }
+  .hero-nav-btn { display: none !important; }
+  .hero-content { padding-bottom: 55px !important; }
+}
       `}</style>
     </section>
   );

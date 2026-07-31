@@ -113,15 +113,19 @@ export default function OurStory() {
         >
           {/* LEFT: Image collage */}
 
-          <div className="reveal-left" style={{ position: "relative" }}>
+          <div
+            className="reveal-left"
+            style={{ position: "relative", display: "none" }}
+          >
             {/* Main large image */}
             <div
               style={{
-                borderRadius: 20,
-                overflow: "hidden",
-                aspectRatio: "4/5",
-                boxShadow: "0 24px 48px -12px rgba(0,0,0,0.15)",
-                position: "relative",
+                display: "grid",
+                gridTemplateColumns: "1fr",
+                gap: "clamp(40px, 6vw, 100px)",
+                alignItems: "center",
+                maxWidth: 720,
+                margin: "0 auto",
               }}
             >
               <img

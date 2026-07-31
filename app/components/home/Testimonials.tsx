@@ -9,8 +9,6 @@ const testimonials = [
       "Bijon's integrated approach to marketing transformed our business. Their digital, branding, and creative services worked seamlessly together to give us a significant increase in sales.",
     name: "John Mwangi",
     role: "CEO, TechStart Kenya",
-    image:
-      "https://images.pexels.com/photos/3778603/pexels-photo-3778603.jpeg?auto=compress&cs=tinysrgb&w=200",
     rating: 5,
   },
   {
@@ -18,8 +16,6 @@ const testimonials = [
       "The experiential marketing event Bijon created for our boutique was phenomenal. Combined with their creative content and media buying, we tripled our customer base!",
     name: "Amina Hassan",
     role: "Owner, Nairobi Boutique",
-    image:
-      "https://images.pexels.com/photos/3807517/pexels-photo-3807517.jpeg?auto=compress&cs=tinysrgb&w=200",
     rating: 5,
   },
   {
@@ -27,8 +23,6 @@ const testimonials = [
       "Bijon's media planning and creative services helped us reach international tourists effectively. Our bookings increased and brand recognition improved dramatically!",
     name: "David Kamau",
     role: "Director, Savanna Tours",
-    image:
-      "https://images.pexels.com/photos/2379004/pexels-photo-2379004.jpeg?auto=compress&cs=tinysrgb&w=200",
     rating: 5,
   },
 ];
@@ -252,26 +246,6 @@ export default function Testimonials() {
                 transition: "opacity 0.3s ease",
               }}
             >
-              <div
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: "50%",
-                  overflow: "hidden",
-                  border: "2px solid rgba(0,74,198,0.5)",
-                  flexShrink: 0,
-                }}
-              >
-                <img
-                  src={t.image}
-                  alt={t.name}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                  }}
-                />
-              </div>
               <div>
                 <div
                   style={{
@@ -401,31 +375,6 @@ export default function Testimonials() {
                 }}
                 className="testi-card"
               >
-                {/* Avatar */}
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: "50%",
-                    overflow: "hidden",
-                    flexShrink: 0,
-                    border: `2px solid ${
-                      i === active ? "var(--primary)" : "rgba(255,255,255,0.1)"
-                    }`,
-                    transition: "border-color 0.3s",
-                  }}
-                >
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                  />
-                </div>
-
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div
                     style={{

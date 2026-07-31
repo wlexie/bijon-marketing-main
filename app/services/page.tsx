@@ -17,8 +17,7 @@ const services = [
       "Email Marketing Campaigns",
       "Performance Analytics & Reporting",
     ],
-    image:
-      "https://images.pexels.com/photos/3194519/pexels-photo-3194519.jpeg?auto=compress&cs=tinysrgb&w=900",
+    image: "/hero-content/digital.jpeg",
     color: "var(--primary)",
     bg: "rgba(0,74,198,0.06)",
   },
@@ -35,8 +34,7 @@ const services = [
       "Messaging & Tone of Voice",
       "Brand Refresh & Rebranding",
     ],
-    image:
-      "https://images.pexels.com/photos/6476808/pexels-photo-6476808.jpeg?auto=compress&cs=tinysrgb&w=900",
+    image: "/hero-content/branding.jpeg",
     color: "var(--accent)",
     bg: "rgba(137,65,0,0.06)",
   },
@@ -53,8 +51,7 @@ const services = [
       "Virtual & Hybrid Events",
       "Consumer Engagement Activations",
     ],
-    image:
-      "https://images.pexels.com/photos/2774556/pexels-photo-2774556.jpeg?auto=compress&cs=tinysrgb&w=900",
+    image: "/hero-content/experiential.jpeg",
     color: "var(--primary)",
     bg: "rgba(0,74,198,0.06)",
   },
@@ -71,8 +68,7 @@ const services = [
       "Social Media Content Creation",
       "Campaign Creative Direction",
     ],
-    image:
-      "https://images.pexels.com/photos/3153198/pexels-photo-3153198.jpeg?auto=compress&cs=tinysrgb&w=900",
+    image: "/hero-content/slide1.jpeg",
     color: "var(--accent)",
     bg: "rgba(137,65,0,0.06)",
   },
@@ -89,8 +85,7 @@ const services = [
       "Programmatic Advertising",
       "Media Performance Analysis",
     ],
-    image:
-      "https://images.pexels.com/photos/3182781/pexels-photo-3182781.jpeg?auto=compress&cs=tinysrgb&w=900",
+    image: "/hero-content/media.jpeg",
     color: "var(--primary)",
     bg: "rgba(0,74,198,0.06)",
   },
