@@ -8,6 +8,12 @@ import {
   FaFacebook,
   FaTiktok,
 } from "react-icons/fa6";
+import emailjs from "@emailjs/browser";
+
+const EMAILJS_SERVICE_ID = "service_40gnm0i";
+const EMAILJS_CONTACT_ID = "template_bfbj4xb";
+const EMAILJS_FEEDBACK_ID = "template_wusj4tu";
+const EMAILJS_PUBLIC_KEY = "msJSLhh0KjcBBhc-I";
 
 export default function ContactPage() {
   const [activeTab, setActiveTab] = useState<"contact" | "feedback">("contact");
@@ -63,39 +69,80 @@ export default function ContactPage() {
     boxShadow: focus === name ? "0 0 0 3px rgba(0,74,198,0.1)" : "none",
     fontFamily: "Outfit, sans-serif",
   });
-
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setContactSent(true);
-      setTimeout(() => setContactSent(false), 5000);
-      setContactForm({
-        name: "",
-        email: "",
-        phone: "",
-        service: "",
-        message: "",
+
+    emailjs
+      .send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_CONTACT_ID,
+        {
+          name: contactForm.name,
+          email: contactForm.email,
+          phone: contactForm.phone,
+          service: contactForm.service,
+          message: contactForm.message,
+        },
+        EMAILJS_PUBLIC_KEY,
+      )
+      .then(() => {
+        setLoading(false);
+        setContactSent(true);
+        setTimeout(() => setContactSent(false), 5000);
+        setContactForm({
+          name: "",
+          email: "",
+          phone: "",
+          service: "",
+          message: "",
+        });
+      })
+      .catch((error) => {
+        setLoading(false);
+        console.error("EmailJS error:", error);
+        alert(
+          "Something went wrong. Please try again or email us directly at info@bijonmarketing.co.ke",
+        );
       });
-    }, 1500);
   };
 
   const handleFeedbackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setFeedbackSent(true);
-      setTimeout(() => setFeedbackSent(false), 5000);
-      setFeedbackForm({
-        name: "",
-        email: "",
-        rating: 0,
-        experience: "",
-        message: "",
+
+    emailjs
+      .send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_FEEDBACK_ID,
+        {
+          name: feedbackForm.name,
+          email: feedbackForm.email,
+          rating: `${feedbackForm.rating} / 5 Stars`,
+          experience: feedbackForm.experience,
+          message: feedbackForm.message,
+        },
+        EMAILJS_PUBLIC_KEY,
+      )
+      .then(() => {
+        setLoading(false);
+        setFeedbackSent(true);
+        setTimeout(() => setFeedbackSent(false), 5000);
+        setFeedbackForm({
+          name: "",
+          email: "",
+          rating: 0,
+          experience: "",
+          message: "",
+        });
+      })
+      .catch((error) => {
+        setLoading(false);
+        console.error("EmailJS error:", error);
+        alert(
+          "Something went wrong. Please try again or email us directly at info@bijonmarketing.co.ke",
+        );
       });
-    }, 1500);
   };
 
   const socials = [

@@ -1,6 +1,11 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
 import { Send, Mail, MapPin, Phone } from "lucide-react";
+import emailjs from "@emailjs/browser";
+
+const EMAILJS_SERVICE_ID = "service_40gnm0i";
+const EMAILJS_CONTACT_ID = "template_bfbj4xb";
+const EMAILJS_PUBLIC_KEY = "msJSLhh0KjcBBhc-I";
 
 const contactInfo: {
   icon: string;
@@ -15,7 +20,6 @@ const contactInfo: {
     icon: "mail",
     label: "Email Us",
     value: "info@bijonmarketing.co.ke",
-    value2: "support@bijonmarketing.co.ke",
     href: "mailto:info@bijonmarketing.co.ke",
     color: "var(--primary)",
     bg: "rgba(0,74,198,0.08)",
@@ -72,12 +76,33 @@ export default function CTAForm() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSent(true);
-      setTimeout(() => setSent(false), 5000);
-      setForm({ name: "", email: "", service: "", message: "" });
-    }, 1500);
+
+    emailjs
+      .send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_CONTACT_ID,
+        {
+          name: form.name,
+          email: form.email,
+          phone: "",
+          service: form.service,
+          message: form.message,
+        },
+        EMAILJS_PUBLIC_KEY,
+      )
+      .then(() => {
+        setLoading(false);
+        setSent(true);
+        setTimeout(() => setSent(false), 4000);
+        setForm({ name: "", email: "", service: "", message: "" });
+      })
+      .catch((error) => {
+        setLoading(false);
+        console.error("EmailJS error:", error);
+        alert(
+          "Something went wrong. Please try again or email us directly at info@bijonmarketing.co.ke",
+        );
+      });
   };
 
   const inputStyle = (name: string): React.CSSProperties => ({
