@@ -14,6 +14,7 @@ const partners = [
   { name: "Maji Moto Maasai Camp", logo: "/partners/maji-moto.jpeg" },
   { name: "Cigna Healthcare", logo: "/partners/cigna.jpeg" },
   { name: "Unido", logo: "/partners/unido.jpeg" },
+  { name: "OCS", logo: "/partners/oc.jpeg" },
 ];
 
 export default function Partners() {
