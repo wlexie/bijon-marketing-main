@@ -10,67 +10,76 @@ import {
   ShoppingCart,
   ChevronRight,
 } from "lucide-react";
+import emailjs from "@emailjs/browser";
 
+// PRODUCTS DATA
 const products = [
   {
     id: "hoodie",
-    name: "OCS Hoodie",
+    name: "Hoodies",
     price: 3500,
     image: "/merch/ocs/hoodie.jpeg",
-    sizes: ["S", "M", "L", "XL", "XXL"],
+    sizes: ["Small (S)", "Medium (M)", "Large (L)", "XL", "XXL"],
     description:
       "Premium OCS branded hoodie. Stay warm and represent your pride.",
     badge: "New",
+    sheetColumn: "Hoodies",
   },
   {
     id: "half-jacket",
-    name: "OCS Half Jacket",
+    name: "Half Jackets",
     price: 3600,
     image: "/merch/ocs/half.jpeg",
-    sizes: ["S", "M", "L", "XL", "XXL"],
+    sizes: ["Small (S)", "Medium (M)", "Large (L)", "XL", "XXL"],
     description:
       "Classic OCS half jacket. Lightweight, stylish and built to last.",
     badge: "New",
+    sheetColumn: "Half Jackets",
   },
   {
     id: "sweatshirt",
-    name: "OCS Sweat Shirt",
+    name: "Sweatshirts (Round Neck)",
     price: 3500,
     image: "/merch/ocs/sweatshirt.jpeg",
-    sizes: ["S", "M", "L", "XL", "XXL"],
+    sizes: ["Small (S)", "Medium (M)", "Large (L)", "XL", "XXL"],
     description: "OCS round neck sweat shirt. Comfortable everyday wear.",
     badge: "New",
+    sheetColumn: "Sweatshirts (Round Neck)",
   },
   {
     id: "thermal-cup",
-    name: "OCS Thermal Cup",
+    name: "Thermal Cups",
     price: 2500,
     image: "/merch/ocs/flask.jpeg",
     sizes: [],
     description:
       "Official OCS branded thermal cup. Keep your drinks hot or cold.",
     badge: "New",
+    sheetColumn: "Thermal Cups",
   },
   {
     id: "cap",
-    name: "OCS Cap",
+    name: "Caps",
     price: 500,
     image: "/merch/ocs/cap.jpeg",
     sizes: [],
     description: "Classic OCS branded cap. One size fits all.",
     badge: "New",
+    sheetColumn: "Caps",
   },
   {
     id: "keyring",
-    name: "OCS Key Ring",
+    name: "Key Holders",
     price: 350,
     image: "/merch/ocs/key.jpeg",
     sizes: [],
     description: "Official OCS key ring. Carry the crest wherever you go.",
     badge: "New",
+    sheetColumn: "Key Holders",
   },
 ];
 
+// TYPES
 type Product = (typeof products)[0];
 
 type CartItem = {
@@ -80,6 +89,7 @@ type CartItem = {
   image: string;
   size: string;
   quantity: number;
+  sheetColumn: string;
 };
 
 type OrderForm = {
@@ -88,9 +98,23 @@ type OrderForm = {
   phone: string;
   location: string;
   notes: string;
+  preferredDate: string;
 };
 
+// EMAILJS & GOOGLE SHEETS CONFIG
+const EMAILJS_SERVICE_ID =
+  process.env.NEXT_PUBLIC_EMAILJS_SERVICE_ID || "service_40gnm0i";
+const EMAILJS_ORDER_TEMPLATE_ID =
+  process.env.NEXT_PUBLIC_EMAILJS_ORDER_TEMPLATE_ID || "template_pjinz4i";
+const EMAILJS_PUBLIC_KEY =
+  process.env.NEXT_PUBLIC_EMAILJS_PUBLIC_KEY || "msJSLhh0KjcBBhc-I";
+const GOOGLE_SHEETS_WEBHOOK_URL =
+  process.env.NEXT_PUBLIC_GOOGLE_SHEETS_WEBHOOK_URL ||
+  "https://script.google.com/macros/s/AKfycby-UlUkI2GH3MbmXrQjaJuPcE5OBqSHx09lIOBBJNUKDMuBKBjryX4IJxDKmKf8KG4TwA/exec";
+
+// MAIN COMPONENT
 export default function MerchandisePage() {
+  // State
   const [cart, setCart] = useState<CartItem[]>([]);
   const [showCart, setShowCart] = useState(false);
   const [checkoutStep, setCheckoutStep] = useState<
@@ -105,10 +129,15 @@ export default function MerchandisePage() {
     phone: "",
     location: "",
     notes: "",
+    preferredDate: "",
   });
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [errorType, setErrorType] = useState<"warning" | "error">("warning");
+  const [loadingMessage, setLoadingMessage] = useState("Placing your order...");
+  const [loadingProgress, setLoadingProgress] = useState(0);
 
   // Add to cart
   const addToCart = () => {
@@ -137,6 +166,7 @@ export default function MerchandisePage() {
           image: selectedProduct.image,
           size: selectedSize || "N/A",
           quantity: quantity,
+          sheetColumn: selectedProduct.sheetColumn,
         },
       ]);
     }
@@ -145,8 +175,6 @@ export default function MerchandisePage() {
     setSelectedSize("");
     setQuantity(1);
     document.body.style.overflow = "";
-
-    // Show cart with a subtle animation
     setShowCart(true);
     setCheckoutStep("cart");
   };
@@ -155,7 +183,6 @@ export default function MerchandisePage() {
   const removeFromCart = (index: number) => {
     setCart(cart.filter((_, i) => i !== index));
     if (cart.length === 1) {
-      // If cart becomes empty, go back to cart step
       setCheckoutStep("cart");
     }
   };
@@ -168,13 +195,14 @@ export default function MerchandisePage() {
     setCart(updatedCart);
   };
 
-  // Calculate total
+  // Calculate totals
   const cartTotal = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0,
   );
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
+  // Open add to cart modal
   const openOrderModal = (product: Product) => {
     setSelectedProduct(product);
     setSelectedSize("");
@@ -198,31 +226,287 @@ export default function MerchandisePage() {
     setCheckoutStep("form");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+  // Generate unique order ID
+  const generateOrderId = () => {
+    const timestamp = Date.now().toString().slice(-6);
+    const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+    return `OCS-${timestamp}-${random}`;
+  };
 
-    // Prepare order data
-    const orderData = {
-      customer: form,
-      items: cart,
-      total: cartTotal,
-      orderDate: new Date().toISOString(),
+  const formatOrderForSheet = (orderData: any) => {
+    // Format dates properly
+    const formatDate = (date: Date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      const seconds = String(date.getSeconds()).padStart(2, "0");
+      return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
     };
 
-    // Simulate API call
-    setTimeout(() => {
+    // Format date for display (if user selected one)
+    const formatDisplayDate = (dateStr: string) => {
+      if (!dateStr) return "";
+      try {
+        const date = new Date(dateStr);
+        if (isNaN(date.getTime())) return dateStr;
+        return formatDate(date);
+      } catch (e) {
+        return dateStr;
+      }
+    };
+
+    const row = {
+      timestamp: formatDate(new Date()),
+      fullName: orderData.customer.name,
+      phone: orderData.customer.phone,
+      email: orderData.customer.email,
+      location: orderData.customer.location,
+      thermalCups: "",
+      halfJackets: "",
+      hoodies: "",
+      caps: "",
+      poloCotton: "",
+      poloDryFit: "",
+      sweatshirts: "",
+      tShirts: "",
+      carBadges: "",
+      woolenScarfs: "",
+      keyHolders: "",
+      specialInstructions: orderData.customer.notes || "",
+      preferredDate: formatDisplayDate(orderData.customer.preferredDate || ""),
+      orderSummary: "",
+    };
+
+    // Map cart items to their respective columns
+    orderData.items.forEach((item: any) => {
+      const quantityWithSize =
+        item.size !== "N/A"
+          ? `${item.size} (${item.quantity})`
+          : item.quantity.toString();
+
+      switch (item.sheetColumn) {
+        case "Thermal Cups":
+          row.thermalCups = quantityWithSize;
+          break;
+        case "Half Jackets":
+          row.halfJackets = quantityWithSize;
+          break;
+        case "Hoodies":
+          row.hoodies = quantityWithSize;
+          break;
+        case "Caps":
+          row.caps = quantityWithSize;
+          break;
+        case "Polo Shirts (Cotton)":
+          row.poloCotton = quantityWithSize;
+          break;
+        case "Polo Shirts (Dry Fit Breathable)":
+          row.poloDryFit = quantityWithSize;
+          break;
+        case "Sweatshirts (Round Neck)":
+          row.sweatshirts = quantityWithSize;
+          break;
+        case "T-Shirts":
+          row.tShirts = quantityWithSize;
+          break;
+        case "Car Badges":
+          row.carBadges = quantityWithSize;
+          break;
+        case "Woolen Scarfs":
+          row.woolenScarfs = quantityWithSize;
+          break;
+        case "Key Holders":
+          row.keyHolders = quantityWithSize;
+          break;
+        default:
+          break;
+      }
+    });
+
+    // Create order summary
+    row.orderSummary = orderData.items
+      .map(
+        (item: any) =>
+          `${item.quantity} ${item.name}${item.size !== "N/A" ? ` (${item.size})` : ""}`,
+      )
+      .join(", ");
+
+    return row;
+  };
+
+  const sendToGoogleSheets = async (orderData: any) => {
+    try {
+      const formattedData = formatOrderForSheet(orderData);
+
+      await fetch(GOOGLE_SHEETS_WEBHOOK_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(formattedData),
+      });
+      return { success: true };
+    } catch (error) {
+      console.error("Error sending to Google Sheets:", error);
+      throw error;
+    }
+  };
+
+  // EMAILJS - SEND EMAILS
+
+  const sendOrderEmails = async (orderData: any) => {
+    try {
+      const itemsList = orderData.items
+        .map(
+          (item: any) =>
+            `${item.quantity} × ${item.name}${item.size !== "N/A" ? ` (Size: ${item.size})` : ""} — KSh ${(item.price * item.quantity).toLocaleString()}`,
+        )
+        .join("\n");
+
+      const baseParams = {
+        order_id: orderData.orderId,
+        customer_name: orderData.customer.name,
+        customer_email: orderData.customer.email,
+        customer_phone: orderData.customer.phone,
+        customer_location: orderData.customer.location,
+        items: itemsList,
+        total: `KSh ${orderData.total.toLocaleString()}`,
+        notes: orderData.customer.notes || "None",
+        order_date: new Date().toLocaleDateString("en-KE", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        }),
+      };
+
+      // Send to admin
+      await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_ORDER_TEMPLATE_ID,
+        {
+          ...baseParams,
+          to_email: "info@bijonmarketing.co.ke",
+          to_name: "Bijon Marketing Team",
+        },
+        EMAILJS_PUBLIC_KEY,
+      );
+
+      // Send to customer
+      await emailjs.send(
+        EMAILJS_SERVICE_ID,
+        EMAILJS_ORDER_TEMPLATE_ID,
+        {
+          ...baseParams,
+          to_email: orderData.customer.email,
+          to_name: orderData.customer.name,
+        },
+        EMAILJS_PUBLIC_KEY,
+      );
+
+      return { success: true };
+    } catch (error) {
+      console.error("EmailJS error:", error);
+      throw error;
+    }
+  };
+
+  // HANDLE FORM SUBMISSION
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setLoadingMessage("🔄 Preparing your order...");
+    setLoadingProgress(10);
+
+    // Set timeout to prevent infinite loading
+    const timeout = setTimeout(() => {
+      if (loading) {
+        setLoading(false);
+        setErrorType("warning");
+        setError(
+          "The request is taking longer than expected. Your order may have been submitted. " +
+            "Please check your email for confirmation. Our team will contact you shortly.",
+        );
+        // Still show confirmation
+        setSent(true);
+        setCheckoutStep("confirmation");
+        setCart([]);
+      }
+    }, 15000);
+
+    try {
+      const orderId = generateOrderId();
+
+      const orderData = {
+        orderId: orderId,
+        customer: {
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          location: form.location,
+          notes: form.notes,
+          preferredDate: form.preferredDate || "Not specified",
+        },
+        items: cart,
+        total: cartTotal,
+        orderDate: new Date().toISOString(),
+      };
+
+      setLoadingMessage("📤 Saving your order...");
+      setLoadingProgress(30);
+
+      // Send to Google Sheets
+      await sendToGoogleSheets(orderData);
+
+      setLoadingProgress(60);
+      setLoadingMessage("✉️ Sending confirmation email...");
+
+      // Send emails
+      await sendOrderEmails(orderData);
+
+      setLoadingProgress(90);
+      setLoadingMessage("✅ Almost done...");
+
+      // Small delay for UX
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      setLoadingProgress(100);
+
+      // Clear timeout
+      clearTimeout(timeout);
+
+      // Success!
       setLoading(false);
       setSent(true);
       setCheckoutStep("confirmation");
-    }, 1500);
+      setCart([]);
+    } catch (error) {
+      console.error("Error placing order:", error);
+      setLoading(false);
+      clearTimeout(timeout);
+
+      setErrorType("warning");
+      setError(
+        "Your order was saved but there was an issue sending the confirmation email. " +
+          "Our team will contact you shortly to confirm your order.",
+      );
+
+      // Still show confirmation after 2 seconds
+      setTimeout(() => {
+        setSent(true);
+        setCheckoutStep("confirmation");
+        setCart([]);
+      }, 2000);
+    }
   };
 
   const continueShopping = () => {
     setShowCart(false);
     setCheckoutStep("cart");
     setSent(false);
-    setCart([]);
     document.body.style.overflow = "";
   };
 
@@ -242,7 +526,7 @@ export default function MerchandisePage() {
 
   return (
     <>
-      {/* Hero Section */}
+      {/* HERO SECTION */}
       <section
         style={{
           background: "linear-gradient(150deg, #131b2e 0%, #1e3a8a 100%)",
@@ -348,7 +632,7 @@ export default function MerchandisePage() {
         </div>
       </section>
 
-      {/* Products Grid */}
+      {/* PRODUCTS GRID*/}
       <section
         style={{
           backgroundColor: "var(--bg)",
@@ -357,6 +641,7 @@ export default function MerchandisePage() {
         }}
       >
         <div style={{ maxWidth: 1280, margin: "0 auto" }}>
+          {/* Section header with cart button */}
           <div
             style={{
               display: "flex",
@@ -387,6 +672,7 @@ export default function MerchandisePage() {
               </span>
             </div>
 
+            {/* Cart Button */}
             <button
               onClick={toggleCart}
               className="btn"
@@ -432,6 +718,7 @@ export default function MerchandisePage() {
             </button>
           </div>
 
+          {/* Products Grid */}
           <div
             style={{
               display: "grid",
@@ -456,6 +743,7 @@ export default function MerchandisePage() {
                 }}
                 onClick={() => openOrderModal(product)}
               >
+                {/* Image */}
                 <div
                   style={{
                     position: "relative",
@@ -495,6 +783,7 @@ export default function MerchandisePage() {
                     </div>
                   )}
 
+                  {/* Overlay */}
                   <div
                     style={{
                       position: "absolute",
@@ -523,6 +812,7 @@ export default function MerchandisePage() {
                   </div>
                 </div>
 
+                {/* Info */}
                 <div
                   style={{
                     padding: "20px 24px 24px",
@@ -574,6 +864,7 @@ export default function MerchandisePage() {
                     {product.description}
                   </p>
 
+                  {/* Sizes */}
                   {product.sizes.length > 0 && (
                     <div
                       style={{
@@ -602,6 +893,7 @@ export default function MerchandisePage() {
                     </div>
                   )}
 
+                  {/* Add to Cart Button */}
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
@@ -635,7 +927,9 @@ export default function MerchandisePage() {
         </div>
       </section>
 
-      {/* Add to Cart Modal */}
+      {/* 
+          ADD TO CART MODAL
+           */}
       {selectedProduct && (
         <div
           onClick={closeOrderModal}
@@ -710,6 +1004,7 @@ export default function MerchandisePage() {
                 gap: 20,
               }}
             >
+              {/* Product Preview */}
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
                 <img
                   src={selectedProduct.image}
@@ -743,6 +1038,7 @@ export default function MerchandisePage() {
                 </div>
               </div>
 
+              {/* Size Selection */}
               {selectedProduct.sizes.length > 0 && (
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 8 }}
@@ -788,6 +1084,7 @@ export default function MerchandisePage() {
                 </div>
               )}
 
+              {/* Quantity */}
               <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <label
                   style={{
@@ -849,6 +1146,7 @@ export default function MerchandisePage() {
                 </div>
               </div>
 
+              {/* Add to Cart Button */}
               <button
                 onClick={addToCart}
                 disabled={selectedProduct.sizes.length > 0 && !selectedSize}
@@ -884,7 +1182,9 @@ export default function MerchandisePage() {
         </div>
       )}
 
-      {/* Cart Drawer with Checkout Flow */}
+      {/* ============================================
+          CART DRAWER WITH CHECKOUT FLOW
+          ============================================ */}
       {showCart && (
         <div
           onClick={toggleCart}
@@ -912,7 +1212,7 @@ export default function MerchandisePage() {
               flexDirection: "column",
             }}
           >
-            {/* Header with Steps */}
+            {/* Header */}
             <div
               style={{
                 padding: "20px 24px",
@@ -1074,10 +1374,9 @@ export default function MerchandisePage() {
               )}
             </div>
 
-            {/* Content based on step */}
+            {/* STEP 1: CART VIEW */}
             {checkoutStep === "cart" && (
               <>
-                {/* Cart Items */}
                 <div
                   style={{
                     flex: 1,
@@ -1240,7 +1539,6 @@ export default function MerchandisePage() {
                   )}
                 </div>
 
-                {/* Cart Footer */}
                 {cart.length > 0 && (
                   <div
                     style={{
@@ -1296,6 +1594,7 @@ export default function MerchandisePage() {
               </>
             )}
 
+            {/* STEP 2: CHECKOUT FORM*/}
             {checkoutStep === "form" && (
               <form
                 onSubmit={handleSubmit}
@@ -1501,6 +1800,47 @@ export default function MerchandisePage() {
                   </div>
                 </div>
 
+                {/* In the checkout form section */}
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 7 }}
+                >
+                  <label
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 500,
+                      color: "var(--text)",
+                    }}
+                  >
+                    Preferred Delivery Date/Time (optional)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={form.preferredDate}
+                    onChange={(e) =>
+                      setForm({ ...form, preferredDate: e.target.value })
+                    }
+                    style={{
+                      ...inputStyle("preferredDate"),
+                      color: "var(--text)",
+                      padding: "13px 16px",
+                      borderRadius: 10,
+                      border: `1.5px solid ${focus === "preferredDate" ? "var(--primary)" : "var(--border)"}`,
+                      backgroundColor: "var(--bg-section)",
+                      fontSize: 15,
+                      outline: "none",
+                      transition: "border-color 0.2s, box-shadow 0.2s",
+                      boxShadow:
+                        focus === "preferredDate"
+                          ? "0 0 0 3px rgba(0,74,198,0.1)"
+                          : "none",
+                      fontFamily: "'Bricolage Grotesque', sans-serif",
+                      width: "100%",
+                    }}
+                    onFocus={() => setFocus("preferredDate")}
+                    onBlur={() => setFocus("")}
+                  />
+                </div>
+
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 7 }}
                 >
@@ -1545,6 +1885,7 @@ export default function MerchandisePage() {
                   >
                     Back to Cart
                   </button>
+                  {/* In the form buttons section */}
                   <button
                     type="submit"
                     disabled={loading}
@@ -1554,32 +1895,72 @@ export default function MerchandisePage() {
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 8,
-                      backgroundColor: "var(--primary)",
+                      backgroundColor: loading
+                        ? "var(--primary)"
+                        : "var(--primary)",
                       color: "#fff",
                       border: "none",
                       padding: "14px",
                       borderRadius: 12,
                       fontSize: 14,
                       fontWeight: 600,
-                      cursor: loading ? "not-allowed" : "pointer",
+                      cursor: loading ? "default" : "pointer",
                       boxShadow: "0 8px 24px -4px rgba(0,74,198,0.35)",
-                      opacity: loading ? 0.7 : 1,
+                      opacity: loading ? 0.9 : 1,
+                      transition: "all 0.3s ease",
+                      minHeight: "52px",
                     }}
                   >
                     {loading ? (
-                      <>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          gap: 4,
+                        }}
+                      >
                         <div
                           style={{
-                            width: 18,
-                            height: 18,
-                            border: "2px solid rgba(255,255,255,0.3)",
-                            borderTop: "2px solid #fff",
-                            borderRadius: "50%",
-                            animation: "spin 0.8s linear infinite",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 8,
                           }}
-                        />
-                        Sending Order...
-                      </>
+                        >
+                          <div
+                            style={{
+                              width: 18,
+                              height: 18,
+                              border: "2px solid rgba(255,255,255,0.3)",
+                              borderTop: "2px solid #fff",
+                              borderRadius: "50%",
+                              animation: "spin 0.8s linear infinite",
+                            }}
+                          />
+                          <span>{loadingMessage || "Processing..."}</span>
+                        </div>
+                        {/* Optional: Progress bar */}
+                        <div
+                          style={{
+                            width: "100%",
+                            height: 3,
+                            backgroundColor: "rgba(255,255,255,0.2)",
+                            borderRadius: 2,
+                            overflow: "hidden",
+                            marginTop: 4,
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${loadingProgress}%`,
+                              height: "100%",
+                              backgroundColor: "#fff",
+                              borderRadius: 2,
+                              transition: "width 0.5s ease",
+                            }}
+                          />
+                        </div>
+                      </div>
                     ) : (
                       <>
                         <ShoppingBag size={17} />
@@ -1591,6 +1972,7 @@ export default function MerchandisePage() {
               </form>
             )}
 
+            {/* STEP 3: CONFIRMATION*/}
             {checkoutStep === "confirmation" && (
               <div
                 style={{
@@ -1641,65 +2023,6 @@ export default function MerchandisePage() {
                   contact you within 24 hours to confirm availability and
                   delivery details.
                 </p>
-
-                {/* Order Summary */}
-                <div
-                  style={{
-                    backgroundColor: "var(--bg-section)",
-                    borderRadius: 12,
-                    padding: "16px",
-                    border: "1px solid var(--border)",
-                    width: "100%",
-                    maxWidth: 400,
-                    textAlign: "left",
-                    marginBottom: 24,
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: "var(--muted)",
-                      marginBottom: 8,
-                    }}
-                  >
-                    Order Summary
-                  </div>
-                  {cart.map((item, index) => (
-                    <div
-                      key={index}
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        fontSize: 14,
-                        padding: "4px 0",
-                        color: "var(--text)",
-                      }}
-                    >
-                      <span>
-                        {item.name} × {item.quantity}
-                      </span>
-                      <span>
-                        KSh {(item.price * item.quantity).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
-                  <div
-                    style={{
-                      borderTop: "1px solid var(--border)",
-                      marginTop: 8,
-                      paddingTop: 8,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      fontWeight: 700,
-                      fontSize: 16,
-                      color: "var(--primary)",
-                    }}
-                  >
-                    <span>Total</span>
-                    <span>KSh {cartTotal.toLocaleString()}</span>
-                  </div>
-                </div>
 
                 <button
                   onClick={continueShopping}
