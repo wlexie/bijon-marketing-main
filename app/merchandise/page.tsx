@@ -1,6 +1,15 @@
 "use client";
 import { useState } from "react";
-import { X, ShoppingBag, Plus, Minus, ArrowRight } from "lucide-react";
+import {
+  X,
+  ShoppingBag,
+  Plus,
+  Minus,
+  ArrowRight,
+  Trash2,
+  ShoppingCart,
+  ChevronRight,
+} from "lucide-react";
 
 const products = [
   {
@@ -64,59 +73,157 @@ const products = [
 
 type Product = (typeof products)[0];
 
+type CartItem = {
+  productId: string;
+  name: string;
+  price: number;
+  image: string;
+  size: string;
+  quantity: number;
+};
+
 type OrderForm = {
   name: string;
   email: string;
   phone: string;
   location: string;
-  size: string;
-  quantity: number;
   notes: string;
 };
 
 export default function MerchandisePage() {
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [showCart, setShowCart] = useState(false);
+  const [checkoutStep, setCheckoutStep] = useState<
+    "cart" | "form" | "confirmation"
+  >("cart");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedSize, setSelectedSize] = useState("");
+  const [quantity, setQuantity] = useState(1);
   const [form, setForm] = useState<OrderForm>({
     name: "",
     email: "",
     phone: "",
     location: "",
-    size: "",
-    quantity: 1,
     notes: "",
   });
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [focus, setFocus] = useState("");
 
-  const openOrder = (product: Product) => {
+  // Add to cart
+  const addToCart = () => {
+    if (!selectedProduct) return;
+
+    const existingItem = cart.find(
+      (item) =>
+        item.productId === selectedProduct.id && item.size === selectedSize,
+    );
+
+    if (existingItem) {
+      setCart(
+        cart.map((item) =>
+          item.productId === selectedProduct.id && item.size === selectedSize
+            ? { ...item, quantity: item.quantity + quantity }
+            : item,
+        ),
+      );
+    } else {
+      setCart([
+        ...cart,
+        {
+          productId: selectedProduct.id,
+          name: selectedProduct.name,
+          price: selectedProduct.price,
+          image: selectedProduct.image,
+          size: selectedSize || "N/A",
+          quantity: quantity,
+        },
+      ]);
+    }
+
+    setSelectedProduct(null);
+    setSelectedSize("");
+    setQuantity(1);
+    document.body.style.overflow = "";
+
+    // Show cart with a subtle animation
+    setShowCart(true);
+    setCheckoutStep("cart");
+  };
+
+  // Remove from cart
+  const removeFromCart = (index: number) => {
+    setCart(cart.filter((_, i) => i !== index));
+    if (cart.length === 1) {
+      // If cart becomes empty, go back to cart step
+      setCheckoutStep("cart");
+    }
+  };
+
+  // Update quantity in cart
+  const updateQuantity = (index: number, newQuantity: number) => {
+    if (newQuantity < 1) return;
+    const updatedCart = [...cart];
+    updatedCart[index].quantity = newQuantity;
+    setCart(updatedCart);
+  };
+
+  // Calculate total
+  const cartTotal = cart.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
+  const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  const openOrderModal = (product: Product) => {
     setSelectedProduct(product);
-    setForm({
-      name: "",
-      email: "",
-      phone: "",
-      location: "",
-      size: "",
-      quantity: 1,
-      notes: "",
-    });
-    setSent(false);
+    setSelectedSize("");
+    setQuantity(1);
     document.body.style.overflow = "hidden";
   };
 
-  const closeOrder = () => {
+  const closeOrderModal = () => {
     setSelectedProduct(null);
     document.body.style.overflow = "";
+  };
+
+  const toggleCart = () => {
+    setShowCart(!showCart);
+    if (!showCart) {
+      setCheckoutStep("cart");
+    }
+  };
+
+  const proceedToCheckout = () => {
+    setCheckoutStep("form");
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // EmailJS will be wired here later
+
+    // Prepare order data
+    const orderData = {
+      customer: form,
+      items: cart,
+      total: cartTotal,
+      orderDate: new Date().toISOString(),
+    };
+
+    // Simulate API call
     setTimeout(() => {
       setLoading(false);
       setSent(true);
+      setCheckoutStep("confirmation");
     }, 1500);
+  };
+
+  const continueShopping = () => {
+    setShowCart(false);
+    setCheckoutStep("cart");
+    setSent(false);
+    setCart([]);
+    document.body.style.overflow = "";
   };
 
   const inputStyle = (name: string): React.CSSProperties => ({
@@ -133,11 +240,9 @@ export default function MerchandisePage() {
     fontFamily: "'Bricolage Grotesque', sans-serif",
   });
 
-  const total = selectedProduct ? selectedProduct.price * form.quantity : 0;
-
   return (
     <>
-      {/* Hero */}
+      {/* Hero Section */}
       <section
         style={{
           background: "linear-gradient(150deg, #131b2e 0%, #1e3a8a 100%)",
@@ -181,7 +286,6 @@ export default function MerchandisePage() {
             zIndex: 1,
           }}
         >
-          {/* OCS badge */}
           <div
             style={{
               display: "inline-flex",
@@ -244,45 +348,90 @@ export default function MerchandisePage() {
         </div>
       </section>
 
-      {/* Products grid */}
+      {/* Products Grid */}
       <section
         style={{
           backgroundColor: "var(--bg)",
           padding: "80px 32px 120px",
+          position: "relative",
         }}
       >
         <div style={{ maxWidth: 1280, margin: "0 auto" }}>
-          {/* Section header */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 12,
+              justifyContent: "space-between",
               marginBottom: 48,
             }}
           >
-            <div
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <div
+                style={{
+                  width: 40,
+                  height: 2,
+                  backgroundColor: "var(--accent)",
+                  borderRadius: 2,
+                }}
+              />
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  letterSpacing: "2px",
+                  textTransform: "uppercase",
+                  color: "var(--accent)",
+                }}
+              >
+                The Collection
+              </span>
+            </div>
+
+            <button
+              onClick={toggleCart}
+              className="btn"
               style={{
-                width: 40,
-                height: 2,
-                backgroundColor: "var(--accent)",
-                borderRadius: 2,
-              }}
-            />
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                letterSpacing: "2px",
-                textTransform: "uppercase",
-                color: "var(--accent)",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 18px",
+                borderRadius: 12,
+                backgroundColor: "var(--primary)",
+                color: "#fff",
+                border: "none",
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: "pointer",
+                position: "relative",
+                boxShadow: "0 4px 16px rgba(0,74,198,0.25)",
               }}
             >
-              The Collection
-            </span>
+              <ShoppingCart size={18} />
+              <span>Cart</span>
+              {cartItemCount > 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    top: -6,
+                    right: -6,
+                    width: 20,
+                    height: 20,
+                    borderRadius: "50%",
+                    backgroundColor: "var(--accent)",
+                    color: "#fff",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {cartItemCount}
+                </span>
+              )}
+            </button>
           </div>
 
-          {/* Grid */}
           <div
             style={{
               display: "grid",
@@ -305,9 +454,8 @@ export default function MerchandisePage() {
                   cursor: "pointer",
                   transition: "all 0.3s ease",
                 }}
-                onClick={() => openOrder(product)}
+                onClick={() => openOrderModal(product)}
               >
-                {/* Image */}
                 <div
                   style={{
                     position: "relative",
@@ -327,7 +475,6 @@ export default function MerchandisePage() {
                     className="merch-img"
                   />
 
-                  {/* Badge */}
                   {product.badge && (
                     <div
                       style={{
@@ -348,7 +495,6 @@ export default function MerchandisePage() {
                     </div>
                   )}
 
-                  {/* Quick order overlay */}
                   <div
                     style={{
                       position: "absolute",
@@ -372,12 +518,11 @@ export default function MerchandisePage() {
                         fontWeight: 600,
                       }}
                     >
-                      <ShoppingBag size={18} /> Order Now
+                      <ShoppingBag size={18} /> Add to Cart
                     </div>
                   </div>
                 </div>
 
-                {/* Info */}
                 <div
                   style={{
                     padding: "20px 24px 24px",
@@ -429,7 +574,6 @@ export default function MerchandisePage() {
                     {product.description}
                   </p>
 
-                  {/* Sizes preview */}
                   {product.sizes.length > 0 && (
                     <div
                       style={{
@@ -458,11 +602,10 @@ export default function MerchandisePage() {
                     </div>
                   )}
 
-                  {/* CTA */}
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      openOrder(product);
+                      openOrderModal(product);
                     }}
                     className="btn"
                     style={{
@@ -482,8 +625,8 @@ export default function MerchandisePage() {
                       width: "100%",
                     }}
                   >
-                    <span>Place Order</span>
-                    <ArrowRight size={15} />
+                    <span>Add to Cart</span>
+                    <Plus size={15} />
                   </button>
                 </div>
               </div>
@@ -492,10 +635,10 @@ export default function MerchandisePage() {
         </div>
       </section>
 
-      {/* Order Modal */}
+      {/* Add to Cart Modal */}
       {selectedProduct && (
         <div
-          onClick={closeOrder}
+          onClick={closeOrderModal}
           style={{
             position: "fixed",
             inset: 0,
@@ -513,46 +656,34 @@ export default function MerchandisePage() {
             onClick={(e) => e.stopPropagation()}
             style={{
               width: "100%",
-              maxWidth: 560,
+              maxWidth: 480,
               backgroundColor: "var(--card)",
               borderRadius: 24,
               overflow: "hidden",
-              maxHeight: "90vh",
-              overflowY: "auto",
               animation: "slideUp 0.3s cubic-bezier(0.16,1,0.3,1)",
             }}
           >
-            {/* Modal header */}
             <div
               style={{
-                position: "sticky",
-                top: 0,
-                zIndex: 2,
-                backgroundColor: "var(--card)",
-                padding: "20px 24px",
+                padding: "24px",
                 borderBottom: "1px solid var(--border)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
               }}
             >
-              <div>
-                <h3
-                  style={{
-                    fontSize: 18,
-                    fontWeight: 700,
-                    color: "var(--dark)",
-                    margin: 0,
-                  }}
-                >
-                  {selectedProduct.name}
-                </h3>
-                <p style={{ fontSize: 13, color: "var(--muted)", margin: 0 }}>
-                  KSh {selectedProduct.price.toLocaleString()} per item
-                </p>
-              </div>
+              <h3
+                style={{
+                  fontSize: 18,
+                  fontWeight: 700,
+                  color: "var(--dark)",
+                  margin: 0,
+                }}
+              >
+                Add to Cart
+              </h3>
               <button
-                onClick={closeOrder}
+                onClick={closeOrderModal}
                 className="btn"
                 style={{
                   width: 36,
@@ -571,173 +702,48 @@ export default function MerchandisePage() {
               </button>
             </div>
 
-            {sent ? (
-              <div
-                style={{
-                  padding: "60px 24px",
-                  textAlign: "center",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 16,
-                }}
-              >
-                <div
+            <div
+              style={{
+                padding: "24px",
+                display: "flex",
+                flexDirection: "column",
+                gap: 20,
+              }}
+            >
+              <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                <img
+                  src={selectedProduct.image}
+                  alt={selectedProduct.name}
                   style={{
-                    width: 72,
-                    height: 72,
-                    borderRadius: "50%",
-                    backgroundColor: "rgba(0,74,198,0.1)",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 32,
-                  }}
-                >
-                  ✅
-                </div>
-                <h3
-                  style={{
-                    fontSize: 22,
-                    fontWeight: 700,
-                    color: "var(--dark)",
-                    margin: 0,
-                  }}
-                >
-                  Order Sent!
-                </h3>
-                <p
-                  style={{
-                    fontSize: 15,
-                    color: "var(--text)",
-                    margin: 0,
-                    maxWidth: 320,
-                    lineHeight: 1.65,
-                  }}
-                >
-                  Thank you! Our team will review your order and contact you
-                  within 24 hours to confirm availability and delivery details.
-                </p>
-                <button
-                  onClick={closeOrder}
-                  className="btn"
-                  style={{
-                    backgroundColor: "var(--primary)",
-                    color: "#fff",
-                    border: "none",
-                    padding: "13px 32px",
+                    width: 64,
+                    height: 64,
                     borderRadius: 12,
-                    fontSize: 14,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    boxShadow: "0 8px 20px -4px rgba(0,74,198,0.35)",
+                    objectFit: "cover",
                   }}
-                >
-                  Continue Shopping
-                </button>
-              </div>
-            ) : (
-              <form
-                onSubmit={handleSubmit}
-                style={{
-                  padding: "24px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 18,
-                }}
-              >
-                {/* Product summary */}
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 14,
-                    alignItems: "center",
-                    backgroundColor: "var(--bg-section)",
-                    borderRadius: 12,
-                    padding: "14px 16px",
-                    border: "1px solid var(--border)",
-                  }}
-                >
-                  <img
-                    src={selectedProduct.image}
-                    alt={selectedProduct.name}
-                    style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: 10,
-                      objectFit: "cover",
-                      flexShrink: 0,
-                    }}
-                  />
-                  <div style={{ flex: 1 }}>
-                    <div
-                      style={{
-                        fontSize: 14,
-                        fontWeight: 600,
-                        color: "var(--dark)",
-                      }}
-                    >
-                      {selectedProduct.name}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 13,
-                        color: "var(--primary)",
-                        fontWeight: 700,
-                      }}
-                    >
-                      KSh {selectedProduct.price.toLocaleString()}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Size selection */}
-                {selectedProduct.sizes.length > 0 && (
+                />
+                <div>
                   <div
-                    style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 600,
+                      color: "var(--dark)",
+                    }}
                   >
-                    <label
-                      style={{
-                        fontSize: 13,
-                        fontWeight: 600,
-                        color: "var(--text)",
-                      }}
-                    >
-                      Select Size{" "}
-                      <span style={{ color: "var(--accent)" }}>*</span>
-                    </label>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      {selectedProduct.sizes.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => setForm({ ...form, size: s })}
-                          style={{
-                            padding: "8px 16px",
-                            borderRadius: 10,
-                            border: `1.5px solid ${form.size === s ? "var(--primary)" : "var(--border)"}`,
-                            backgroundColor:
-                              form.size === s
-                                ? "rgba(0,74,198,0.08)"
-                                : "var(--bg-section)",
-                            color:
-                              form.size === s
-                                ? "var(--primary)"
-                                : "var(--text)",
-                            fontSize: 13,
-                            fontWeight: 600,
-                            cursor: "pointer",
-                            transition: "all 0.2s",
-                          }}
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
+                    {selectedProduct.name}
                   </div>
-                )}
+                  <div
+                    style={{
+                      fontSize: 14,
+                      color: "var(--primary)",
+                      fontWeight: 700,
+                    }}
+                  >
+                    KSh {selectedProduct.price.toLocaleString()}
+                  </div>
+                </div>
+              </div>
 
-                {/* Quantity */}
+              {selectedProduct.sizes.length > 0 && (
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 8 }}
                 >
@@ -748,82 +754,616 @@ export default function MerchandisePage() {
                       color: "var(--text)",
                     }}
                   >
-                    Quantity
+                    Select Size{" "}
+                    <span style={{ color: "var(--accent)" }}>*</span>
                   </label>
-                  <div
-                    style={{ display: "flex", alignItems: "center", gap: 12 }}
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {selectedProduct.sizes.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setSelectedSize(s)}
+                        style={{
+                          padding: "8px 16px",
+                          borderRadius: 10,
+                          border: `1.5px solid ${selectedSize === s ? "var(--primary)" : "var(--border)"}`,
+                          backgroundColor:
+                            selectedSize === s
+                              ? "rgba(0,74,198,0.08)"
+                              : "var(--bg-section)",
+                          color:
+                            selectedSize === s
+                              ? "var(--primary)"
+                              : "var(--text)",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          transition: "all 0.2s",
+                        }}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <label
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: "var(--text)",
+                  }}
+                >
+                  Quantity
+                </label>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      border: "1.5px solid var(--border)",
+                      backgroundColor: "var(--bg-section)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      color: "var(--dark)",
+                    }}
                   >
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm({
-                          ...form,
-                          quantity: Math.max(1, form.quantity - 1),
-                        })
-                      }
-                      style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 10,
-                        border: "1.5px solid var(--border)",
-                        backgroundColor: "var(--bg-section)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        cursor: "pointer",
-                        color: "var(--dark)",
-                      }}
-                      className="btn"
-                    >
-                      <Minus size={14} />
-                    </button>
+                    <Minus size={14} />
+                  </button>
+                  <span
+                    style={{
+                      fontSize: 18,
+                      fontWeight: 700,
+                      color: "var(--dark)",
+                      minWidth: 32,
+                      textAlign: "center",
+                    }}
+                  >
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(quantity + 1)}
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      border: "none",
+                      backgroundColor: "var(--primary)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      color: "#fff",
+                    }}
+                  >
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <button
+                onClick={addToCart}
+                disabled={selectedProduct.sizes.length > 0 && !selectedSize}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 8,
+                  backgroundColor:
+                    selectedProduct.sizes.length > 0 && !selectedSize
+                      ? "rgba(0,74,198,0.5)"
+                      : "var(--primary)",
+                  color: "#fff",
+                  border: "none",
+                  padding: "14px",
+                  borderRadius: 12,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  cursor:
+                    selectedProduct.sizes.length > 0 && !selectedSize
+                      ? "not-allowed"
+                      : "pointer",
+                  width: "100%",
+                  boxShadow: "0 8px 24px -4px rgba(0,74,198,0.35)",
+                }}
+              >
+                <ShoppingBag size={17} />
+                Add to Cart - KSh{" "}
+                {(selectedProduct.price * quantity).toLocaleString()}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cart Drawer with Checkout Flow */}
+      {showCart && (
+        <div
+          onClick={toggleCart}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            backgroundColor: "rgba(0,0,0,0.5)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            animation: "fadeIn 0.2s ease",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 560,
+              height: "100vh",
+              backgroundColor: "var(--card)",
+              animation: "slideLeft 0.3s cubic-bezier(0.16,1,0.3,1)",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            {/* Header with Steps */}
+            <div
+              style={{
+                padding: "20px 24px",
+                borderBottom: "1px solid var(--border)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: 12,
+                }}
+              >
+                <h3
+                  style={{
+                    fontSize: 18,
+                    fontWeight: 700,
+                    color: "var(--dark)",
+                    margin: 0,
+                  }}
+                >
+                  {checkoutStep === "cart" && "Your Cart"}
+                  {checkoutStep === "form" && "Checkout"}
+                  {checkoutStep === "confirmation" && "Order Confirmation"}
+                </h3>
+                <button
+                  onClick={toggleCart}
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: "50%",
+                    border: "1px solid var(--border)",
+                    backgroundColor: "var(--bg-section)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    color: "var(--text)",
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Step Indicator */}
+              {checkoutStep !== "confirmation" && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color:
+                        checkoutStep === "cart"
+                          ? "var(--primary)"
+                          : "var(--muted)",
+                    }}
+                  >
                     <span
                       style={{
-                        fontSize: 18,
-                        fontWeight: 700,
-                        color: "var(--dark)",
-                        minWidth: 32,
-                        textAlign: "center",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 20,
+                        height: 20,
+                        borderRadius: "50%",
+                        backgroundColor:
+                          checkoutStep === "cart"
+                            ? "var(--primary)"
+                            : "var(--bg-section)",
+                        color:
+                          checkoutStep === "cart" ? "#fff" : "var(--muted)",
+                        fontSize: 11,
                       }}
                     >
-                      {form.quantity}
+                      1
                     </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setForm({ ...form, quantity: form.quantity + 1 })
-                      }
+                    Cart
+                  </div>
+                  <div
+                    style={{
+                      width: 24,
+                      height: 1,
+                      backgroundColor: "var(--border)",
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color:
+                        checkoutStep === "form"
+                          ? "var(--primary)"
+                          : "var(--muted)",
+                    }}
+                  >
+                    <span
                       style={{
-                        width: 38,
-                        height: 38,
-                        borderRadius: 10,
-                        border: "none",
-                        backgroundColor: "var(--primary)",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 20,
+                        height: 20,
+                        borderRadius: "50%",
+                        backgroundColor:
+                          checkoutStep === "form"
+                            ? "var(--primary)"
+                            : "var(--bg-section)",
+                        color:
+                          checkoutStep === "form" ? "#fff" : "var(--muted)",
+                        fontSize: 11,
+                      }}
+                    >
+                      2
+                    </span>
+                    Details
+                  </div>
+                  <div
+                    style={{
+                      width: 24,
+                      height: 1,
+                      backgroundColor: "var(--border)",
+                    }}
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: "var(--muted)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        width: 20,
+                        height: 20,
+                        borderRadius: "50%",
+                        backgroundColor: "var(--bg-section)",
+                        color: "var(--muted)",
+                        fontSize: 11,
+                      }}
+                    >
+                      3
+                    </span>
+                    Confirm
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Content based on step */}
+            {checkoutStep === "cart" && (
+              <>
+                {/* Cart Items */}
+                <div
+                  style={{
+                    flex: 1,
+                    overflowY: "auto",
+                    padding: "16px 24px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 16,
+                  }}
+                >
+                  {cart.length === 0 ? (
+                    <div
+                      style={{
+                        textAlign: "center",
+                        padding: "60px 0",
+                        color: "var(--muted)",
+                      }}
+                    >
+                      <ShoppingBag
+                        size={48}
+                        style={{ marginBottom: 16, opacity: 0.5 }}
+                      />
+                      <p style={{ fontSize: 16, fontWeight: 500 }}>
+                        Your cart is empty
+                      </p>
+                      <p style={{ fontSize: 14 }}>
+                        Browse our collection and add items you love
+                      </p>
+                    </div>
+                  ) : (
+                    cart.map((item, index) => (
+                      <div
+                        key={index}
+                        style={{
+                          display: "flex",
+                          gap: 12,
+                          padding: "12px",
+                          borderRadius: 12,
+                          backgroundColor: "var(--bg-section)",
+                          border: "1px solid var(--border)",
+                          alignItems: "center",
+                        }}
+                      >
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          style={{
+                            width: 56,
+                            height: 56,
+                            borderRadius: 10,
+                            objectFit: "cover",
+                            flexShrink: 0,
+                          }}
+                        />
+                        <div style={{ flex: 1 }}>
+                          <div
+                            style={{
+                              fontSize: 14,
+                              fontWeight: 600,
+                              color: "var(--dark)",
+                            }}
+                          >
+                            {item.name}
+                          </div>
+                          <div style={{ fontSize: 12, color: "var(--muted)" }}>
+                            Size: {item.size}
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 13,
+                              color: "var(--primary)",
+                              fontWeight: 700,
+                            }}
+                          >
+                            KSh {item.price.toLocaleString()}
+                          </div>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "center",
+                            gap: 4,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                            }}
+                          >
+                            <button
+                              onClick={() =>
+                                updateQuantity(index, item.quantity - 1)
+                              }
+                              style={{
+                                width: 28,
+                                height: 28,
+                                borderRadius: 8,
+                                border: "1px solid var(--border)",
+                                backgroundColor: "var(--bg)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                color: "var(--text)",
+                              }}
+                            >
+                              <Minus size={12} />
+                            </button>
+                            <span
+                              style={{
+                                fontSize: 14,
+                                fontWeight: 600,
+                                minWidth: 20,
+                                textAlign: "center",
+                              }}
+                            >
+                              {item.quantity}
+                            </span>
+                            <button
+                              onClick={() =>
+                                updateQuantity(index, item.quantity + 1)
+                              }
+                              style={{
+                                width: 28,
+                                height: 28,
+                                borderRadius: 8,
+                                border: "none",
+                                backgroundColor: "var(--primary)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                cursor: "pointer",
+                                color: "#fff",
+                              }}
+                            >
+                              <Plus size={12} />
+                            </button>
+                          </div>
+                          <button
+                            onClick={() => removeFromCart(index)}
+                            style={{
+                              background: "none",
+                              border: "none",
+                              color: "var(--accent)",
+                              fontSize: 11,
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <Trash2 size={12} /> Remove
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                {/* Cart Footer */}
+                {cart.length > 0 && (
+                  <div
+                    style={{
+                      padding: "20px 24px 30px",
+                      borderTop: "1px solid var(--border)",
+                      backgroundColor: "var(--bg)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        marginBottom: 16,
+                      }}
+                    >
+                      <span style={{ fontSize: 14, color: "var(--text)" }}>
+                        Total ({cartItemCount} items)
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 20,
+                          fontWeight: 800,
+                          color: "var(--primary)",
+                        }}
+                      >
+                        KSh {cartTotal.toLocaleString()}
+                      </span>
+                    </div>
+                    <button
+                      onClick={proceedToCheckout}
+                      style={{
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        cursor: "pointer",
+                        gap: 8,
+                        backgroundColor: "var(--primary)",
                         color: "#fff",
+                        border: "none",
+                        padding: "14px",
+                        borderRadius: 12,
+                        fontSize: 15,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        width: "100%",
+                        boxShadow: "0 8px 24px -4px rgba(0,74,198,0.35)",
                       }}
-                      className="btn"
                     >
-                      <Plus size={14} />
+                      Proceed to Checkout
+                      <ChevronRight size={18} />
                     </button>
-                    <span style={{ fontSize: 14, color: "var(--muted)" }}>
-                      × KSh {selectedProduct.price.toLocaleString()} ={" "}
-                      <strong
-                        style={{ color: "var(--primary)", marginLeft: 6 }}
-                      >
-                        KSh {total.toLocaleString()}
-                      </strong>
-                    </span>
+                  </div>
+                )}
+              </>
+            )}
+
+            {checkoutStep === "form" && (
+              <form
+                onSubmit={handleSubmit}
+                style={{
+                  flex: 1,
+                  overflowY: "auto",
+                  padding: "24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 18,
+                }}
+              >
+                {/* Order Summary */}
+                <div
+                  style={{
+                    backgroundColor: "var(--bg-section)",
+                    borderRadius: 12,
+                    padding: "16px",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      color: "var(--muted)",
+                      marginBottom: 8,
+                    }}
+                  >
+                    Order Summary
+                  </div>
+                  {cart.map((item, index) => (
+                    <div
+                      key={index}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: 14,
+                        padding: "4px 0",
+                        color: "var(--text)",
+                      }}
+                    >
+                      <span>
+                        {item.name} × {item.quantity}
+                      </span>
+                      <span>
+                        KSh {(item.price * item.quantity).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                  <div
+                    style={{
+                      borderTop: "1px solid var(--border)",
+                      marginTop: 8,
+                      paddingTop: 8,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontWeight: 700,
+                      fontSize: 16,
+                      color: "var(--primary)",
+                    }}
+                  >
+                    <span>Total</span>
+                    <span>KSh {cartTotal.toLocaleString()}</span>
                   </div>
                 </div>
 
-                {/* Divider */}
-                <div style={{ height: 1, backgroundColor: "var(--border)" }} />
-
-                {/* Customer details */}
+                {/* Customer Details */}
                 <div
                   style={{ display: "flex", flexDirection: "column", gap: 4 }}
                 >
@@ -986,126 +1526,210 @@ export default function MerchandisePage() {
                   />
                 </div>
 
-                {/* Total + Submit */}
+                {/* Buttons */}
+                <div style={{ display: "flex", gap: 12 }}>
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutStep("cart")}
+                    style={{
+                      flex: 1,
+                      padding: "14px",
+                      borderRadius: 12,
+                      border: "1px solid var(--border)",
+                      backgroundColor: "transparent",
+                      color: "var(--text)",
+                      fontSize: 14,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Back to Cart
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    style={{
+                      flex: 2,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                      backgroundColor: "var(--primary)",
+                      color: "#fff",
+                      border: "none",
+                      padding: "14px",
+                      borderRadius: 12,
+                      fontSize: 14,
+                      fontWeight: 600,
+                      cursor: loading ? "not-allowed" : "pointer",
+                      boxShadow: "0 8px 24px -4px rgba(0,74,198,0.35)",
+                      opacity: loading ? 0.7 : 1,
+                    }}
+                  >
+                    {loading ? (
+                      <>
+                        <div
+                          style={{
+                            width: 18,
+                            height: 18,
+                            border: "2px solid rgba(255,255,255,0.3)",
+                            borderTop: "2px solid #fff",
+                            borderRadius: "50%",
+                            animation: "spin 0.8s linear infinite",
+                          }}
+                        />
+                        Sending Order...
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag size={17} />
+                        Place Order
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {checkoutStep === "confirmation" && (
+              <div
+                style={{
+                  flex: 1,
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "40px 32px",
+                  textAlign: "center",
+                }}
+              >
+                <div
+                  style={{
+                    width: 80,
+                    height: 80,
+                    borderRadius: "50%",
+                    backgroundColor: "rgba(0,74,198,0.1)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: 40,
+                    marginBottom: 24,
+                  }}
+                >
+                  ✅
+                </div>
+                <h3
+                  style={{
+                    fontSize: 24,
+                    fontWeight: 700,
+                    color: "var(--dark)",
+                    margin: 0,
+                  }}
+                >
+                  Order Sent!
+                </h3>
+                <p
+                  style={{
+                    fontSize: 15,
+                    color: "var(--text)",
+                    margin: "12px 0 24px",
+                    maxWidth: 360,
+                    lineHeight: 1.65,
+                  }}
+                >
+                  Thank you for your order! Our team will review your order and
+                  contact you within 24 hours to confirm availability and
+                  delivery details.
+                </p>
+
+                {/* Order Summary */}
                 <div
                   style={{
                     backgroundColor: "var(--bg-section)",
                     borderRadius: 12,
-                    padding: "16px 20px",
+                    padding: "16px",
                     border: "1px solid var(--border)",
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
+                    width: "100%",
+                    maxWidth: 400,
+                    textAlign: "left",
+                    marginBottom: 24,
                   }}
                 >
-                  <div>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        color: "var(--muted)",
-                        marginBottom: 2,
-                      }}
-                    >
-                      Order Total
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 22,
-                        fontWeight: 800,
-                        color: "var(--primary)",
-                      }}
-                    >
-                      KSh {total.toLocaleString()}
-                    </div>
-                  </div>
                   <div
                     style={{
                       fontSize: 12,
+                      fontWeight: 700,
                       color: "var(--muted)",
-                      textAlign: "right",
-                      maxWidth: 160,
-                      lineHeight: 1.5,
+                      marginBottom: 8,
                     }}
                   >
-                    Our team will confirm availability
+                    Order Summary
+                  </div>
+                  {cart.map((item, index) => (
+                    <div
+                      key={index}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: 14,
+                        padding: "4px 0",
+                        color: "var(--text)",
+                      }}
+                    >
+                      <span>
+                        {item.name} × {item.quantity}
+                      </span>
+                      <span>
+                        KSh {(item.price * item.quantity).toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                  <div
+                    style={{
+                      borderTop: "1px solid var(--border)",
+                      marginTop: 8,
+                      paddingTop: 8,
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontWeight: 700,
+                      fontSize: 16,
+                      color: "var(--primary)",
+                    }}
+                  >
+                    <span>Total</span>
+                    <span>KSh {cartTotal.toLocaleString()}</span>
                   </div>
                 </div>
 
                 <button
-                  type="submit"
-                  className="btn"
-                  disabled={
-                    loading || (selectedProduct.sizes.length > 0 && !form.size)
-                  }
+                  onClick={continueShopping}
                   style={{
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 8,
-                    backgroundColor:
-                      loading ||
-                      (selectedProduct.sizes.length > 0 && !form.size)
-                        ? "rgba(0,74,198,0.5)"
-                        : "var(--primary)",
+                    backgroundColor: "var(--primary)",
                     color: "#fff",
                     border: "none",
-                    padding: "16px",
+                    padding: "14px 32px",
                     borderRadius: 12,
-                    fontSize: 15,
+                    fontSize: 14,
                     fontWeight: 600,
-                    cursor:
-                      loading ||
-                      (selectedProduct.sizes.length > 0 && !form.size)
-                        ? "not-allowed"
-                        : "pointer",
-                    boxShadow: "0 8px 24px -4px rgba(0,74,198,0.35)",
+                    cursor: "pointer",
                     width: "100%",
+                    maxWidth: 400,
+                    boxShadow: "0 8px 24px -4px rgba(0,74,198,0.35)",
                   }}
                 >
-                  {loading ? (
-                    <>
-                      <div
-                        style={{
-                          width: 18,
-                          height: 18,
-                          border: "2px solid rgba(255,255,255,0.3)",
-                          borderTop: "2px solid #fff",
-                          borderRadius: "50%",
-                          animation: "spin 0.8s linear infinite",
-                        }}
-                      />
-                      Sending Order...
-                    </>
-                  ) : (
-                    <>
-                      <ShoppingBag size={17} />
-                      Place Order
-                    </>
-                  )}
+                  Continue Shopping
                 </button>
-
-                {selectedProduct.sizes.length > 0 && !form.size && (
-                  <p
-                    style={{
-                      fontSize: 12,
-                      color: "var(--accent)",
-                      textAlign: "center",
-                      margin: 0,
-                    }}
-                  >
-                    Please select a size before placing your order
-                  </p>
-                )}
-              </form>
+              </div>
             )}
           </div>
         </div>
       )}
 
       <style>{`
-        .merch-img:hover { transform: scale(1.06); }
-        .merch-card:hover .merch-overlay { opacity: 1 !important; }
-        .merch-overlay { opacity: 0; }
         @keyframes fadeIn {
           from { opacity: 0; }
           to { opacity: 1; }
@@ -1114,9 +1738,16 @@ export default function MerchandisePage() {
           from { opacity: 0; transform: translateY(24px); }
           to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes slideLeft {
+          from { opacity: 0; transform: translateX(24px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
         @keyframes spin {
           to { transform: rotate(360deg); }
         }
+        .merch-img:hover { transform: scale(1.06); }
+        .merch-overlay { opacity: 0; }
+        .hover-lift:hover .merch-overlay { opacity: 1 !important; }
         @media (max-width: 900px) {
           .merch-grid { grid-template-columns: 1fr 1fr !important; }
         }
