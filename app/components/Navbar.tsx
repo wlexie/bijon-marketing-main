@@ -7,6 +7,11 @@ import { Sun, Moon, Menu, X } from "lucide-react";
 
 const LINKS = [
   { href: "/services", label: "Services" },
+  {
+    label: "Merchandise",
+    href: "/merchandise",
+    isNew: true,
+  },
   { href: "/about", label: "About Us" },
   { href: "/contact", label: "Contact Us" },
 ];
@@ -84,26 +89,45 @@ export default function Navbar() {
 
         {/* Desktop links */}
         {!isMobile && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
             {LINKS.map((l) => (
-              <Link
+              <div
                 key={l.href}
-                href={l.href}
-                style={{
-                  fontFamily: "Inter, sans-serif",
-                  fontSize: 15,
-                  fontWeight: 500,
-                  color: pathname === l.href ? "var(--primary)" : "var(--text)",
-                  textDecoration: "none",
-                  padding: "8px 16px",
-                  borderRadius: 8,
-                  backgroundColor:
-                    pathname === l.href ? "rgba(0,74,198,0.07)" : "transparent",
-                  transition: "all 0.2s",
-                }}
+                style={{ display: "flex", alignItems: "center", gap: 6 }}
               >
-                {l.label}
-              </Link>
+                <Link
+                  href={l.href}
+                  style={{
+                    fontFamily: "Inter, sans-serif",
+                    fontSize: 15,
+                    fontWeight: 500,
+                    color:
+                      pathname === l.href ? "var(--primary)" : "var(--text)",
+                    textDecoration: "none",
+                    padding: "8px 0",
+                    transition: "color 0.2s",
+                  }}
+                >
+                  {l.label}
+                </Link>
+                {l.isNew && (
+                  <span
+                    style={{
+                      backgroundColor: "#7A4300",
+                      color: "white",
+                      fontSize: 10,
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    NEW
+                  </span>
+                )}
+              </div>
             ))}
           </div>
         )}
@@ -206,7 +230,26 @@ export default function Navbar() {
                 fontFamily: "Inter, sans-serif",
               }}
             >
-              {l.label}
+              <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {l.label}
+                {l.isNew && (
+                  <span
+                    style={{
+                      backgroundColor: "#7A4300",
+                      color: "white",
+                      fontSize: 9,
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    NEW
+                  </span>
+                )}
+              </span>
               {pathname === l.href && (
                 <span
                   style={{
@@ -238,7 +281,7 @@ export default function Navbar() {
               boxShadow: "0 8px 20px -4px rgba(0,74,198,0.35)",
             }}
           >
-            Let&apos;s Talk
+            Let's Talk
           </Link>
         </div>
       )}

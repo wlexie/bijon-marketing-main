@@ -4,10 +4,13 @@ import Hero from "./components/home/Hero";
 import Partners from "./components/home/Partners";
 import Services from "./components/home/Services";
 import Testimonials from "./components/home/Testimonials";
+import MerchadisePopup from "./components/home/MerchandisePopup";
 
 export default function Home() {
   return (
     <>
+      <MerchadisePopup />
+
       <Hero />
       {/* <OurStory /> */}
       <Services />
