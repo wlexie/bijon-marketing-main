@@ -107,8 +107,8 @@ export default function MerchandisePopup() {
           style={{ position: "relative", minHeight: 420, overflow: "hidden" }}
         >
           <img
-            src="/merch/ocs/hoodie.jpeg"
-            alt="OCS Branded Flask"
+            src="/merch/ocs/half.jpeg"
+            alt="OCS Branded Half Jacket"
             style={{
               width: "100%",
               height: "100%",
