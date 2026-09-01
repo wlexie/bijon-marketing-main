@@ -20,6 +20,7 @@ const products = [
     price: 3500,
     image: "/merch/ocs/hoodie.jpeg",
     sizes: ["Small (S)", "Medium (M)", "Large (L)", "XL", "XXL"],
+    colors: [], // No color options for hoodie
     description:
       "Premium OCS branded hoodie. Stay warm and represent your pride.",
     badge: "New",
@@ -31,6 +32,7 @@ const products = [
     price: 3600,
     image: "/merch/ocs/half.jpeg",
     sizes: ["Small (S)", "Medium (M)", "Large (L)", "XL", "XXL"],
+    colors: [], // No color options for half jacket
     description:
       "Classic OCS half jacket. Lightweight, stylish and built to last.",
     badge: "New",
@@ -42,6 +44,18 @@ const products = [
     price: 3500,
     image: "/merch/ocs/sweatshirt.jpeg",
     sizes: ["Small (S)", "Medium (M)", "Large (L)", "XL", "XXL"],
+    colors: [
+      {
+        name: "Navy Blue",
+        value: "#1a1a3e",
+        image: "/merch/ocs/sweatshirt.jpeg",
+      },
+      {
+        name: "Grey",
+        value: "#808080",
+        image: "/merch/ocs/grey-sweatshirt.jpeg",
+      },
+    ],
     description: "OCS round neck sweat shirt. Comfortable everyday wear.",
     badge: "New",
     sheetColumn: "Sweatshirts (Round Neck)",
@@ -52,6 +66,7 @@ const products = [
     price: 2500,
     image: "/merch/ocs/flask.jpeg",
     sizes: [],
+    colors: [], // No color options for thermal cup
     description:
       "Official OCS branded thermal cup. Keep your drinks hot or cold.",
     badge: "New",
@@ -63,6 +78,10 @@ const products = [
     price: 500,
     image: "/merch/ocs/cap.jpeg",
     sizes: [],
+    colors: [
+      { name: "Navy Blue", value: "#1a1a3e", image: "/merch/ocs/cap.jpeg" },
+      { name: "Beige", value: "#d4b895", image: "/merch/ocs/beige-cap.jpeg" },
+    ],
     description: "Classic OCS branded cap. One size fits all.",
     badge: "New",
     sheetColumn: "Caps",
@@ -73,9 +92,34 @@ const products = [
     price: 350,
     image: "/merch/ocs/key.jpeg",
     sizes: [],
+    colors: [], // No color options for keyring
     description: "Official OCS key ring. Carry the crest wherever you go.",
     badge: "New",
     sheetColumn: "Key Holders",
+  },
+  {
+    id: "a3",
+    name: "A3 non-woven carrier bag",
+    price: 200,
+    image: "/merch/ocs/a3.jpeg",
+    sizes: [],
+    colors: [],
+    description:
+      "Large A3 non-woven carrier bag. Perfect for shopping, events, and everyday carry.",
+    badge: "New",
+    sheetColumn: "A4 bags",
+  },
+  {
+    id: "a4",
+    name: "A4 D-cut non-woven carrier bag",
+    price: 200,
+    image: "/merch/ocs/a4.jpeg",
+    sizes: [],
+    colors: [],
+    description:
+      "Compact A4 D-cut non-woven carrier bag. Lightweight, durable and easy to carry.",
+    badge: "New",
+    sheetColumn: "A4 bags",
   },
 ];
 
@@ -88,6 +132,7 @@ type CartItem = {
   price: number;
   image: string;
   size: string;
+  color: string;
   quantity: number;
   sheetColumn: string;
 };
@@ -122,6 +167,7 @@ export default function MerchandisePage() {
   >("cart");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState("");
+  const [selectedColor, setSelectedColor] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [form, setForm] = useState<OrderForm>({
     name: "",
@@ -143,15 +189,24 @@ export default function MerchandisePage() {
   const addToCart = () => {
     if (!selectedProduct) return;
 
+    const selectedProductColor = selectedProduct.colors.find(
+      (c) => c.name === selectedColor,
+    );
+    const imageToUse = selectedProductColor?.image || selectedProduct.image;
+
     const existingItem = cart.find(
       (item) =>
-        item.productId === selectedProduct.id && item.size === selectedSize,
+        item.productId === selectedProduct.id &&
+        item.size === selectedSize &&
+        item.color === selectedColor,
     );
 
     if (existingItem) {
       setCart(
         cart.map((item) =>
-          item.productId === selectedProduct.id && item.size === selectedSize
+          item.productId === selectedProduct.id &&
+          item.size === selectedSize &&
+          item.color === selectedColor
             ? { ...item, quantity: item.quantity + quantity }
             : item,
         ),
@@ -161,10 +216,11 @@ export default function MerchandisePage() {
         ...cart,
         {
           productId: selectedProduct.id,
-          name: selectedProduct.name,
+          name: `${selectedProduct.name}${selectedColor ? ` (${selectedColor})` : ""}`,
           price: selectedProduct.price,
-          image: selectedProduct.image,
+          image: imageToUse,
           size: selectedSize || "N/A",
+          color: selectedColor || "N/A",
           quantity: quantity,
           sheetColumn: selectedProduct.sheetColumn,
         },
@@ -173,6 +229,7 @@ export default function MerchandisePage() {
 
     setSelectedProduct(null);
     setSelectedSize("");
+    setSelectedColor("");
     setQuantity(1);
     document.body.style.overflow = "";
     setShowCart(true);
@@ -206,6 +263,7 @@ export default function MerchandisePage() {
   const openOrderModal = (product: Product) => {
     setSelectedProduct(product);
     setSelectedSize("");
+    setSelectedColor(product.colors.length > 0 ? product.colors[0].name : "");
     setQuantity(1);
     document.body.style.overflow = "hidden";
   };
@@ -281,10 +339,11 @@ export default function MerchandisePage() {
 
     // Map cart items to their respective columns
     orderData.items.forEach((item: any) => {
+      const colorInfo = item.color !== "N/A" ? ` (${item.color})` : "";
       const quantityWithSize =
         item.size !== "N/A"
-          ? `${item.size} (${item.quantity})`
-          : item.quantity.toString();
+          ? `${item.size}${colorInfo} (${item.quantity})`
+          : `${item.quantity}${colorInfo}`;
 
       switch (item.sheetColumn) {
         case "Thermal Cups":
@@ -329,7 +388,7 @@ export default function MerchandisePage() {
     row.orderSummary = orderData.items
       .map(
         (item: any) =>
-          `${item.quantity} ${item.name}${item.size !== "N/A" ? ` (${item.size})` : ""}`,
+          `${item.quantity} ${item.name}${item.size !== "N/A" ? ` (${item.size})` : ""}${item.color !== "N/A" ? ` [${item.color}]` : ""}`,
       )
       .join(", ");
 
@@ -362,7 +421,7 @@ export default function MerchandisePage() {
       const itemsList = orderData.items
         .map(
           (item: any) =>
-            `${item.quantity} × ${item.name}${item.size !== "N/A" ? ` (Size: ${item.size})` : ""} — KSh ${(item.price * item.quantity).toLocaleString()}`,
+            `${item.quantity} × ${item.name}${item.size !== "N/A" ? ` (Size: ${item.size})` : ""}${item.color !== "N/A" ? ` [Color: ${item.color}]` : ""} — KSh ${(item.price * item.quantity).toLocaleString()}`,
         )
         .join("\n");
 
@@ -523,6 +582,15 @@ export default function MerchandisePage() {
     boxShadow: focus === name ? "0 0 0 3px rgba(0,74,198,0.1)" : "none",
     fontFamily: "'Bricolage Grotesque', sans-serif",
   });
+
+  // Get the current product's image based on selected color
+  const getCurrentProductImage = () => {
+    if (!selectedProduct) return "";
+    const colorOption = selectedProduct.colors.find(
+      (c) => c.name === selectedColor,
+    );
+    return colorOption?.image || selectedProduct.image;
+  };
 
   return (
     <>
@@ -783,6 +851,34 @@ export default function MerchandisePage() {
                     </div>
                   )}
 
+                  {/* Color indicator on product card */}
+                  {product.colors.length > 0 && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: 14,
+                        right: 14,
+                        display: "flex",
+                        gap: 6,
+                      }}
+                    >
+                      {product.colors.map((color) => (
+                        <div
+                          key={color.name}
+                          style={{
+                            width: 18,
+                            height: 18,
+                            borderRadius: "50%",
+                            backgroundColor: color.value,
+                            border: "2px solid rgba(255,255,255,0.8)",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
+                          }}
+                          title={color.name}
+                        />
+                      ))}
+                    </div>
+                  )}
+
                   {/* Overlay */}
                   <div
                     style={{
@@ -888,6 +984,35 @@ export default function MerchandisePage() {
                           }}
                         >
                           {s}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Colors preview on card */}
+                  {product.colors.length > 0 && (
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: 6,
+                        flexWrap: "wrap",
+                        marginTop: 4,
+                      }}
+                    >
+                      {product.colors.map((color) => (
+                        <span
+                          key={color.name}
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 600,
+                            color: "var(--muted)",
+                            backgroundColor: "var(--bg-section)",
+                            border: "1px solid var(--border)",
+                            padding: "2px 8px",
+                            borderRadius: 6,
+                          }}
+                        >
+                          {color.name}
                         </span>
                       ))}
                     </div>
@@ -1004,10 +1129,10 @@ export default function MerchandisePage() {
                 gap: 20,
               }}
             >
-              {/* Product Preview */}
+              {/* Product Preview with color preview */}
               <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
                 <img
-                  src={selectedProduct.image}
+                  src={getCurrentProductImage()}
                   alt={selectedProduct.name}
                   style={{
                     width: 64,
@@ -1035,6 +1160,17 @@ export default function MerchandisePage() {
                   >
                     KSh {selectedProduct.price.toLocaleString()}
                   </div>
+                  {selectedColor && (
+                    <div
+                      style={{
+                        fontSize: 12,
+                        color: "var(--muted)",
+                        marginTop: 2,
+                      }}
+                    >
+                      Color: {selectedColor}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1078,6 +1214,74 @@ export default function MerchandisePage() {
                         }}
                       >
                         {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Color Selection - NEW */}
+              {selectedProduct.colors.length > 0 && (
+                <div
+                  style={{ display: "flex", flexDirection: "column", gap: 8 }}
+                >
+                  <label
+                    style={{
+                      fontSize: 13,
+                      fontWeight: 600,
+                      color: "var(--text)",
+                    }}
+                  >
+                    Select Color{" "}
+                    <span style={{ color: "var(--accent)" }}>*</span>
+                  </label>
+                  <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+                    {selectedProduct.colors.map((color) => (
+                      <button
+                        key={color.name}
+                        type="button"
+                        onClick={() => setSelectedColor(color.name)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 8,
+                          padding: "6px 14px 6px 6px",
+                          borderRadius: 10,
+                          border: `2px solid ${selectedColor === color.name ? "var(--primary)" : "var(--border)"}`,
+                          backgroundColor:
+                            selectedColor === color.name
+                              ? "rgba(0,74,198,0.08)"
+                              : "var(--bg-section)",
+                          cursor: "pointer",
+                          transition: "all 0.2s",
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: "50%",
+                            backgroundColor: color.value,
+                            border: "2px solid rgba(255,255,255,0.8)",
+                            boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                          }}
+                        />
+                        <span
+                          style={{
+                            fontSize: 13,
+                            fontWeight:
+                              selectedColor === color.name ? 600 : 400,
+                            color:
+                              selectedColor === color.name
+                                ? "var(--primary)"
+                                : "var(--text)",
+                          }}
+                        >
+                          {color.name}
+                        </span>
+                        {selectedColor === color.name && (
+                          <span style={{ color: "var(--primary)" }}>✓</span>
+                        )}
                       </button>
                     ))}
                   </div>
@@ -1149,14 +1353,18 @@ export default function MerchandisePage() {
               {/* Add to Cart Button */}
               <button
                 onClick={addToCart}
-                disabled={selectedProduct.sizes.length > 0 && !selectedSize}
+                disabled={
+                  (selectedProduct.sizes.length > 0 && !selectedSize) ||
+                  (selectedProduct.colors.length > 0 && !selectedColor)
+                }
                 style={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 8,
                   backgroundColor:
-                    selectedProduct.sizes.length > 0 && !selectedSize
+                    (selectedProduct.sizes.length > 0 && !selectedSize) ||
+                    (selectedProduct.colors.length > 0 && !selectedColor)
                       ? "rgba(0,74,198,0.5)"
                       : "var(--primary)",
                   color: "#fff",
@@ -1166,7 +1374,8 @@ export default function MerchandisePage() {
                   fontSize: 15,
                   fontWeight: 600,
                   cursor:
-                    selectedProduct.sizes.length > 0 && !selectedSize
+                    (selectedProduct.sizes.length > 0 && !selectedSize) ||
+                    (selectedProduct.colors.length > 0 && !selectedColor)
                       ? "not-allowed"
                       : "pointer",
                   width: "100%",
@@ -1443,6 +1652,7 @@ export default function MerchandisePage() {
                           </div>
                           <div style={{ fontSize: 12, color: "var(--muted)" }}>
                             Size: {item.size}
+                            {item.color !== "N/A" && ` • Color: ${item.color}`}
                           </div>
                           <div
                             style={{
@@ -1639,6 +1849,7 @@ export default function MerchandisePage() {
                     >
                       <span>
                         {item.name} × {item.quantity}
+                        {item.color !== "N/A" && ` (${item.color})`}
                       </span>
                       <span>
                         KSh {(item.price * item.quantity).toLocaleString()}
