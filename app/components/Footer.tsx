@@ -196,7 +196,7 @@ export default function Footer() {
                 </span>
               </a>
               <a
-                href="tel:+254 100 595 044"
+                href="tel:+254181521687"
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -214,29 +214,7 @@ export default function Footer() {
                     color: "var(--muted)",
                   }}
                 >
-                  +254 100 595 044
-                </span>
-              </a>
-              <a
-                href="tel:+254 701 860 050"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  textDecoration: "none",
-                }}
-              >
-                <div style={{ color: "var(--primary)", flexShrink: 0 }}>
-                  <Phone size={15} />
-                </div>
-                <span
-                  style={{
-                    fontFamily: "Outfit, sans-serif",
-                    fontSize: 16,
-                    color: "var(--muted)",
-                  }}
-                >
-                  +254 701 860 050
+                  +254 181 521687
                 </span>
               </a>
               <div

@@ -112,7 +112,7 @@ const products = [
   {
     id: "a4",
     name: "A4 D-cut non-woven carrier bag",
-    price: 200,
+    price: 150,
     image: "/merch/ocs/a4.jpeg",
     sizes: [],
     colors: [],

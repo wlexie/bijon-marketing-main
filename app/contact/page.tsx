@@ -405,7 +405,7 @@ export default function ContactPage() {
 
               {/* Phone */}
               <a
-                href="tel:+254100595044"
+                href="tel:+254181521687"
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -448,17 +448,7 @@ export default function ContactPage() {
                       fontWeight: 500,
                     }}
                   >
-                    +254 100 595 044
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 15,
-                      color: "var(--dark)",
-                      fontWeight: 500,
-                      marginTop: 2,
-                    }}
-                  >
-                    +254 701 860 050
+                    +254 181 521 687
                   </div>
                 </div>
               </a>

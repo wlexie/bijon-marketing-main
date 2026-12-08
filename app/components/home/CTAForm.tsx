@@ -11,7 +11,6 @@ const contactInfo: {
   icon: string;
   label: string;
   value: string;
-  value2?: string;
   href: string;
   color: string;
   bg: string;
@@ -27,9 +26,8 @@ const contactInfo: {
   {
     icon: "phone",
     label: "Call Us",
-    value: "+254 100 595 044",
-    value2: "+254 701 860 050",
-    href: "tel:+254100595044",
+    value: "+254 181 521687",
+    href: "tel:+254181521687",
     color: "var(--accent)",
     bg: "rgba(137,65,0,0.08)",
   },
@@ -332,18 +330,6 @@ export default function CTAForm() {
                   >
                     {item.value}
                   </div>
-                  {item.value2 && (
-                    <div
-                      style={{
-                        fontSize: 15,
-                        color: "var(--dark)",
-                        fontWeight: 500,
-                        marginTop: 2,
-                      }}
-                    >
-                      {item.value2}
-                    </div>
-                  )}
                 </div>
               </a>
             ))}
