@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import Tilt3D from "../Tilt3D";
 
 const services = [
   {
@@ -178,159 +179,165 @@ export default function Services() {
             <div
               key={service.title}
               className={`reveal hover-lift ${index % 2 === 0 ? "" : "d1"}`}
-              style={{
-                backgroundColor: "var(--card)",
-                borderRadius: 20,
-                overflow: "hidden",
-                border: "1px solid var(--border)",
-                display: "flex",
-                flexDirection: "column",
-                transition: "all 0.3s ease",
-              }}
+              style={{ display: "grid" }}
             >
-              {/* Image */}
-              <div
-                style={{
-                  height: 220,
-                  overflow: "hidden",
-                  position: "relative",
-                }}
-              >
-                <img
-                  src={service.image}
-                  alt={service.title}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                    transition: "transform 0.6s ease",
-                  }}
-                  className="service-img"
-                />
-                {/* Overlay */}
+              <Tilt3D>
                 <div
                   style={{
-                    position: "absolute",
-                    inset: 0,
-                    background:
-                      "linear-gradient(to bottom, transparent 40%, rgba(19,27,46,0.5) 100%)",
-                  }}
-                />
-                {/* Number badge */}
-                <div
-                  style={{
-                    position: "absolute",
-                    top: 16,
-                    left: 16,
-                    backgroundColor: service.color,
-                    color: "#fff",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    padding: "4px 12px",
-                    borderRadius: 100,
-                    letterSpacing: "1px",
-                  }}
-                >
-                  {service.number}
-                </div>
-              </div>
-
-              {/* Content */}
-              <div
-                style={{
-                  padding: "28px 32px 32px",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 16,
-                  flex: 1,
-                }}
-              >
-                {/* Icon dot + title */}
-                <div
-                  style={{
+                    backgroundColor: "var(--card)",
+                    borderRadius: 20,
+                    overflow: "hidden",
+                    border: "1px solid var(--border)",
                     display: "flex",
-                    alignItems: "center",
-                    gap: 12,
+                    flexDirection: "column",
+                    height: "100%",
                   }}
                 >
+                  {/* Image */}
                   <div
                     style={{
-                      width: 10,
-                      height: 10,
-                      borderRadius: "50%",
-                      backgroundColor: service.color,
-                      flexShrink: 0,
-                    }}
-                  />
-                  <h3
-                    style={{
-                      fontSize: 22,
-                      fontWeight: 700,
-                      color: "var(--dark)",
-                      margin: 0,
+                      height: 220,
+                      overflow: "hidden",
+                      position: "relative",
                     }}
                   >
-                    {service.title}
-                  </h3>
-                </div>
-
-                <p
-                  style={{
-                    fontSize: 15,
-                    color: "var(--text)",
-                    lineHeight: 1.75,
-                    margin: 0,
-                  }}
-                >
-                  {service.description}
-                </p>
-
-                {/* Tags */}
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    gap: 8,
-                    marginTop: 4,
-                  }}
-                >
-                  {service.tags.map((tag) => (
-                    <span
-                      key={tag}
+                    <img
+                      src={service.image}
+                      alt={service.title}
                       style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        transition: "transform 0.6s ease",
+                      }}
+                      className="service-img"
+                    />
+                    {/* Overlay */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        background:
+                          "linear-gradient(to bottom, transparent 40%, rgba(19,27,46,0.5) 100%)",
+                      }}
+                    />
+                    {/* Number badge */}
+                    <div
+                      style={{
+                        position: "absolute",
+                        top: 16,
+                        left: 16,
+                        backgroundColor: service.color,
+                        color: "#fff",
                         fontSize: 12,
-                        fontWeight: 500,
-                        color: service.color,
-                        backgroundColor: service.lightColor,
+                        fontWeight: 700,
                         padding: "4px 12px",
                         borderRadius: 100,
-                        border: `1px solid ${service.color}25`,
+                        letterSpacing: "1px",
                       }}
                     >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+                      {service.number}
+                    </div>
+                  </div>
 
-                {/* Link */}
-                <div style={{ marginTop: "auto", paddingTop: 8 }}>
-                  <Link
-                    href="/services"
-                    className="btn"
+                  {/* Content */}
+                  <div
                     style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                      fontSize: 14,
-                      fontWeight: 600,
-                      color: service.color,
-                      textDecoration: "none",
+                      padding: "28px 32px 32px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 16,
+                      flex: 1,
                     }}
                   >
-                    Learn More <ArrowRight size={14} />
-                  </Link>
+                    {/* Icon dot + title */}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 12,
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: 10,
+                          height: 10,
+                          borderRadius: "50%",
+                          backgroundColor: service.color,
+                          flexShrink: 0,
+                        }}
+                      />
+                      <h3
+                        style={{
+                          fontSize: 22,
+                          fontWeight: 700,
+                          color: "var(--dark)",
+                          margin: 0,
+                        }}
+                      >
+                        {service.title}
+                      </h3>
+                    </div>
+
+                    <p
+                      style={{
+                        fontSize: 15,
+                        color: "var(--text)",
+                        lineHeight: 1.75,
+                        margin: 0,
+                      }}
+                    >
+                      {service.description}
+                    </p>
+
+                    {/* Tags */}
+                    <div
+                      style={{
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: 8,
+                        marginTop: 4,
+                      }}
+                    >
+                      {service.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 500,
+                            color: service.color,
+                            backgroundColor: service.lightColor,
+                            padding: "4px 12px",
+                            borderRadius: 100,
+                            border: `1px solid ${service.color}25`,
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    {/* Link */}
+                    <div style={{ marginTop: "auto", paddingTop: 8 }}>
+                      <Link
+                        href="/services"
+                        className="btn"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 14,
+                          fontWeight: 600,
+                          color: service.color,
+                          textDecoration: "none",
+                        }}
+                      >
+                        Learn More <ArrowRight size={14} />
+                      </Link>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </Tilt3D>
             </div>
           ))}
         </div>
