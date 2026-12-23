@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { Sun, Moon, Menu, X } from "lucide-react";
+import AuthButton from "./AuthButton";
 
 const LINKS = [
   { href: "/services", label: "Services" },
@@ -133,7 +134,10 @@ export default function Navbar() {
         )}
 
         {/* Right side */}
+
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <AuthButton />
+
           {/* Theme toggle */}
           {mounted && (
             <button

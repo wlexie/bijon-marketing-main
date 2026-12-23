@@ -1,0 +1,53 @@
+.glass {
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 24px 60px -24px rgba(0, 74, 198, 0.35);
+}
+.dark .glass,
+[data-theme="dark"] .glass {
+  background: rgba(19, 27, 46, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.6);
+}
+.glass-bg {
+  background:
+    radial-gradient(600px circle at 12% 18%, rgba(0, 74, 198, 0.28), transparent 60%),
+    radial-gradient(560px circle at 88% 82%, rgba(255, 138, 31, 0.24), transparent 60%),
+    var(--bg-section);
+}
+.glass-input {
+  width: 100%;
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.5);
+  color: var(--dark);
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.dark .glass-input,
+[data-theme="dark"] .glass-input {
+  background: rgba(255, 255, 255, 0.05);
+}
+.glass-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 74, 198, 0.2);
+}
+.glass-btn {
+  background: linear-gradient(135deg, var(--primary), #2a74ff);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  padding: 14px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -8px rgba(0, 74, 198, 0.55);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.glass-btn:hover {
+  transform: translateY(-2px);
+}
